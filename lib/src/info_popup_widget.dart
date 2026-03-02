@@ -20,6 +20,7 @@ class InfoPopupWidget extends StatefulWidget {
     this.onLayoutMounted,
     this.dismissTriggerBehavior = PopupDismissTriggerBehavior.onTapArea,
     this.popupClickTriggerBehavior = PopupClickTriggerBehavior.onTap,
+    this.popupHoverTriggerBehavior = PopupHoverTriggerBehavior.appDefault,
     this.contentOffset,
     this.indicatorOffset,
     this.contentMaxWidth,
@@ -66,6 +67,18 @@ class InfoPopupWidget extends StatefulWidget {
 
   /// The [popupClickTriggerBehavior] is the click behavior of the popup.
   final PopupClickTriggerBehavior popupClickTriggerBehavior;
+
+  /// The [popupHoverTriggerBehavior] controls whether the popup is shown
+  /// and dismissed automatically when the mouse hovers over or exits
+  /// the child widget on desktop platforms.
+  ///
+  /// Defaults to [PopupHoverTriggerBehavior.appDefault], which shows
+  /// the popup on hover and dismisses it on exit.
+  ///
+  /// Set to [PopupHoverTriggerBehavior.none] to disable hover-triggered
+  /// show/dismiss. The popup can still be shown programmatically via
+  /// [InfoPopupController.show] or via tap/long-press triggers.
+  final PopupHoverTriggerBehavior popupHoverTriggerBehavior;
 
   /// The [contentOffset] is the offset of the content..
   final Offset? contentOffset;
@@ -153,22 +166,30 @@ class _InfoPopupWidgetState extends State<InfoPopupWidget> {
   @override
   Widget build(BuildContext context) {
     SchedulerBinding.instance.addPostFrameCallback((_) => _updateRenderBox());
+    final bool isHoverEnabled = widget.popupHoverTriggerBehavior ==
+        PopupHoverTriggerBehavior.appDefault;
     return MouseRegion(
-      onHover: (PointerHoverEvent event) {
-        if (_isMouseRegionPermitted && !_infoPopupController!.isShowing) {
-          _infoPopupController!.show();
-        }
-      },
-      onExit: (PointerExitEvent event) {
-        if (widget.dismissTriggerBehavior ==
-            PopupDismissTriggerBehavior.manuel) {
-          return;
-        }
+      onHover: isHoverEnabled
+          ? (PointerHoverEvent event) {
+              if (_isMouseRegionPermitted &&
+                  !_infoPopupController!.isShowing) {
+                _infoPopupController!.show();
+              }
+            }
+          : null,
+      onExit: isHoverEnabled
+          ? (PointerExitEvent event) {
+              if (widget.dismissTriggerBehavior ==
+                  PopupDismissTriggerBehavior.manuel) {
+                return;
+              }
 
-        if (_isMouseRegionPermitted && _infoPopupController!.isShowing) {
-          _infoPopupController!.dismissInfoPopup();
-        }
-      },
+              if (_isMouseRegionPermitted &&
+                  _infoPopupController!.isShowing) {
+                _infoPopupController!.dismissInfoPopup();
+              }
+            }
+          : null,
       child: GestureDetector(
         onTap: _behaviour(),
         onLongPressEnd: _onLongPressEnd,
